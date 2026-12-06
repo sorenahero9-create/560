@@ -1,5 +1,9 @@
-const CACHE = 'cafebazi-v2';
-const ASSETS = ['./', './index.html', './data.js', './games_ir.js', './games_world.js', './app.js', './manifest.json'];
+const CACHE = 'cafebazi-v3';
+const ASSETS = [
+  './', './index.html', './styles.css', './data.js',
+  './games_ir.js', './games_multi.js', './games_world.js',
+  './app.js', './manifest.json'
+];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
   self.skipWaiting();

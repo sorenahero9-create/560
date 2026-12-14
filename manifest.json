@@ -1,14 +1,10 @@
 {
-  "name": "کافه‌بازی | مجموعه بازی‌های ایرانی و دو نفره",
+  "name": "کافه‌بازی | بازی‌های ایرانی، آنلاین و چندنفره",
   "short_name": "کافه‌بازی",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F4F3EF",
   "theme_color": "#0F6B5D",
   "dir": "rtl",
-  "lang": "fa",
-  "icons": [
-    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "./cafebazaar_icon_512.png", "sizes": "512x512", "type": "image/png" }
-  ]
+  "lang": "fa"
 }

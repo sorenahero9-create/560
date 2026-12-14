@@ -7,32 +7,35 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="کافه‌بازی" />
   <link rel="manifest" href="manifest.json" />
-  <title>کافه‌بازی — مجموعه بازی‌های ایرانی و دو نفره</title>
+  <title>کافه‌بازی — ایرانی، چندنفره و آنلاین</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
       <div class="top-row">
         <div class="brand-wrap">
-          <div class="brand-mark">ک</div>
+          <div class="brand-mark" id="brandMark">ک</div>
           <div>
-            <div class="brand-title">کافه‌بازی</div>
-            <div class="brand-sub">۲۸ بازی اصیل و ۱۰۰۰ مرحله</div>
+            <div class="brand-title" id="brandTitle">کافه‌بازی</div>
+            <div class="brand-sub" id="brandSub">مجموعه بازی‌های ایرانی، چندنفره و آنلاین</div>
           </div>
         </div>
         <div class="meta-pills">
           <div class="pill-stat" id="coinBadge">سکه: ۱۰۰</div>
+          <button class="online-enter-btn" id="onlineTopBtn">
+            <span class="online-dot" id="netDot"></span>
+            ورود به بازی های انلاین
+          </button>
           <div class="pill-stat" id="progBadge">۰ / ۱۰۰۰</div>
           <button class="pill-btn" id="soundBtn">صدا: روشن</button>
         </div>
       </div>
 
       <div class="controls-row">
-        <input id="searchBox" class="search-input" type="search" placeholder="جستجو در بازی‌ها (مثلاً: نقطه‌بازی، حکم، ایرهاکی، تتریس)..." />
+        <input id="searchBox" class="search-input" type="search" placeholder="جستجو در بازی‌ها..." />
         <div class="diff-wrap">
           <span class="diff-label">سطح ربات:</span>
           <div class="segmented" id="diffSeg">
@@ -40,6 +43,16 @@
             <button class="seg-btn active" data-d="medium">متوسط</button>
             <button class="seg-btn" data-d="hard">استاد</button>
           </div>
+        </div>
+      </div>
+
+      <div class="ultimate-bar" id="ultimateBar">
+        <span style="font-size:12px;font-weight:800;color:var(--gold);">نسخه نهایی ۲۰۲۶ فعال است — ترکیب رنگی:</span>
+        <div class="segmented" id="uMixSeg">
+          <button class="seg-btn active" data-u="ivory_gold">عاج و طلا</button>
+          <button class="seg-btn" data-u="obsidian_silk">ابسیدین مات</button>
+          <button class="seg-btn" data-u="royal_emerald">زمرد سلطنتی</button>
+          <button class="seg-btn" data-u="sand_terracotta">کویر و سفال</button>
         </div>
       </div>
     </div>
@@ -65,6 +78,8 @@
   <script src="games_ir.js"></script>
   <script src="games_multi.js"></script>
   <script src="games_world.js"></script>
+  <script src="online.js"></script>
+  <script src="shop.js"></script>
   <script src="app.js"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}</script>
 </body>

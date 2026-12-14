@@ -1,22 +1,28 @@
+// Dual-Mode Sound Engine (Classic vs Ultimate Studio Harmonics)
 const SFX = (() => {
   let ctx = null, on = true;
-  const play = (freq, dur, type='triangle') => {
+  const play = (freq, dur, type='triangle', gainVal=0.07) => {
     if (!on) return;
     try {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.07, ctx.currentTime);
+      g.gain.setValueAtTime(gainVal, ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
       o.connect(g); g.connect(ctx.destination);
       o.start(); o.stop(ctx.currentTime + dur);
     } catch {}
   };
+  const isUlt = () => document.body.classList.contains('ultimate-mode');
   return {
     toggle: () => (on = !on),
-    click: () => play(500, 0.045),
-    win: () => { play(660, 0.08); setTimeout(() => play(880, 0.13), 75); },
-    bad: () => play(185, 0.16, 'sawtooth')
+    note: f => play(f, 0.16, isUlt() ? 'sine' : 'triangle', 0.08),
+    click: () => isUlt() ? (play(580, 0.04, 'sine', 0.06), play(870, 0.03, 'triangle', 0.03)) : play(500, 0.045),
+    win: () => {
+      if (isUlt()) { play(523, 0.12, 'sine'); setTimeout(()=>play(659,0.12,'sine'),70); setTimeout(()=>play(784,0.18,'sine'),140); }
+      else { play(660, 0.08); setTimeout(()=>play(880,0.13),75); }
+    },
+    bad: () => play(isUlt() ? 150 : 185, 0.16, isUlt() ? 'triangle' : 'sawtooth')
   };
 })();
 
@@ -24,11 +30,9 @@ let toastTimer = null;
 window.showToast = msg => {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 };
 
-// Crisp Minimal SVG Icon Set
 const ICONS = {
   wheel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M21 12h-6.5M12 21v-6.5M3 12h6.5"/></svg>',
   crown: '<svg viewBox="0 0 24 24"><path d="M3 18h18l-2-10-4.5 4L12 6l-2.5 6L5 8l-2 10z"/></svg>',
@@ -44,84 +48,173 @@ const ICONS = {
 };
 
 const CATALOG = [
-  { id:'pong', cat:'دو نفره', mp:true, ico:'bolt', tone:'multi', title:'ایرهاکی دو نفره', sub:'هم‌زمان روی یک صفحه لمسی یا با ربات', fn: GAMES_MULTI.pong },
-  { id:'dots', cat:'دو نفره', mp:true, ico:'dots', tone:'multi', title:'نقطه‌بازی', sub:'بازی کاغذی اصیل ایرانی (دو نفره یا ربات)', fn: GAMES_MULTI.dots },
-  { id:'connect4', cat:'دو نفره', mp:true, ico:'grid', tone:'multi', title:'چهارمهره', sub:'رقابت فکری دو نفره یا با هوش مصنوعی', fn: GAMES_MULTI.connect4 },
-  { id:'tug', cat:'دو نفره', mp:true, ico:'users', tone:'multi', title:'طناب‌کشی دو نفره', sub:'نبرد سرعتی هم‌زمان بالا و پایین گوشی', fn: GAMES_MULTI.tug },
-  { id:'reflex', cat:'دو نفره', mp:true, ico:'target', tone:'multi', title:'دوئل واکنش', sub:'رقابت دو نفره سرعت عکس‌العمل', fn: GAMES_MULTI.reflex },
-  { id:'dooz', cat:'دو نفره', mp:true, ico:'grid', tone:'multi', title:'دوز هوشمند', sub:'دو نفره یا ربات از آسان تا شکست‌ناپذیر', fn: GAMES_MULTI.dooz },
+  // 3 & 4 Player Games
+  { id:'mench', cat:'ایرانی', mp:true, mp4:true, ico:'dice', tone:'multi', title:'منچ ۴ نفره', sub:'۲ تا ۴ نفره (با ربات یا حضوری روی یک گوشی)', fn: GAMES_MULTI.mench },
+  { id:'marpelle', cat:'ایرانی', mp:true, mp4:true, ico:'dice', tone:'multi', title:'مار و پله ۴ نفره', sub:'تخته ۱۰۰ خانه‌ای برای ۲ تا ۴ بازیکن', fn: GAMES_MULTI.marpelle },
+  { id:'battle4p', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'users', tone:'multi', title:'نبرد ۴ گوشه', sub:'۴ نفر هم‌زمان روی یک صفحه لمسی', fn: GAMES_MULTI.battle4p },
+  { id:'hotpotato', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'bolt', tone:'multi', title:'بمب کلمات', sub:'پاس دادن گوشی قبل از انفجار تایمر مخفی', fn: GAMES_MULTI.hotpotato },
+  { id:'dice21', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'dice', tone:'gold', title:'تاس ۲۱ (۳ و ۴ نفره)', sub:'نزدیک‌ترین امتیاز به ۲۱ بدون سوختن', fn: GAMES_MULTI.dice21 },
+  { id:'party', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'users', tone:'multi', title:'ادابازی، مافیا و جاسوس', sub:'دورهمی کامل برای ۳ تا ۸ بازیکن', fn: GAMES_IR.party },
 
+  // 2 Player Games
+  { id:'pong', cat:'دو نفره', mp:true, ico:'bolt', tone:'multi', title:'ایرهاکی دو نفره', sub:'هم‌زمان روی یک صفحه یا با ربات', fn: GAMES_MULTI.pong },
+  { id:'dots', cat:'دو نفره', mp:true, ico:'dots', tone:'multi', title:'نقطه‌بازی', sub:'بازی کاغذی ایرانی (دو نفره یا ربات)', fn: GAMES_MULTI.dots },
+  { id:'connect4', cat:'دو نفره', mp:true, ico:'grid', tone:'multi', title:'چهارمهره', sub:'رقابت فکری دو نفره یا با ربات', fn: GAMES_MULTI.connect4 },
+  { id:'tug', cat:'دو نفره', mp:true, ico:'users', tone:'multi', title:'طناب‌کشی دو نفره', sub:'نبرد سرعتی بالا و پایین گوشی', fn: GAMES_MULTI.tug },
+  { id:'reflex', cat:'دو نفره', mp:true, ico:'target', tone:'multi', title:'دوئل واکنش', sub:'رقابت سرعت عکس‌العمل دو نفره', fn: GAMES_MULTI.reflex },
+  { id:'dooz', cat:'دو نفره', mp:true, ico:'grid', tone:'multi', title:'دوز هوشمند', sub:'دو نفره یا ربات شکست‌ناپذیر', fn: GAMES_MULTI.dooz },
+
+  // Upgraded Iranian Games
+  { id:'dandeh', cat:'ایرانی', ico:'car', tone:'gold', title:'دنده دو (بی‌پایان)', sub:'بزرگراه بی‌پایان با رکورد و جایزه هر ۲۵۰ متر', fn: GAMES_IR.dandeh },
+  { id:'gol', cat:'ایرانی', ico:'target', tone:'teal', title:'گل یا پوچ واقعی', sub:'جابه‌جایی واقعی دست‌ها با قابلیت ردیابی چشمی', fn: GAMES_IR.gol },
+  { id:'babapaz', cat:'ایرانی', ico:'bolt', tone:'gold', title:'باباپز (۱۶ غذا)', sub:'آشپزخانه کامل ایرانی با ۱۶ غذا و کمبو', fn: GAMES_IR.babapaz },
   { id:'amirza', cat:'ایرانی', ico:'wheel', tone:'teal', title:'آمیرزا', sub:'چرخ حروف دایره‌ای و واژه‌سازی اصیل', fn: GAMES_IR.amirza },
   { id:'quiz', cat:'ایرانی', ico:'crown', tone:'gold', title:'کوییز آو کینگز', sub:'مسابقه اطلاعات عمومی با ۳ کمک و زمان‌سنج', fn: GAMES_IR.quiz },
-  { id:'mench', cat:'ایرانی', mp:true, ico:'dice', tone:'teal', title:'منچ ایرانی', sub:'تخته کامل منچ (دو نفره یا با ربات)', fn: GAMES_IR.mench },
-  { id:'marpelle', cat:'ایرانی', mp:true, ico:'dice', tone:'teal', title:'مار و پله', sub:'تخته ۱۰۰ خانه‌ای (دو نفره یا با ربات)', fn: GAMES_IR.marpelle },
   { id:'hokm', cat:'ایرانی', ico:'card', tone:'gold', title:'حکم', sub:'بازی ورق اصیل ایرانی با ربات هوشمند', fn: GAMES_IR.hokm },
   { id:'daberna', cat:'ایرانی', ico:'grid', tone:'teal', title:'دبرنا', sub:'کارت ۳ در ۹ ایرانی و کشیدن مهره از کیسه', fn: GAMES_IR.daberna },
-  { id:'dandeh', cat:'ایرانی', ico:'car', tone:'gold', title:'دنده دو', sub:'رانندگی پرسرعت در بزرگراه با نیترو', fn: GAMES_IR.dandeh },
-  { id:'babapaz', cat:'ایرانی', ico:'bolt', tone:'gold', title:'باباپز', sub:'مدیریت آشپزخانه ایرانی و سرو سریع', fn: GAMES_IR.babapaz },
-  { id:'gol', cat:'ایرانی', ico:'target', tone:'teal', title:'گل یا پوچ', sub:'جابه‌جایی دست‌ها و حدس جای گل', fn: GAMES_IR.gol },
   { id:'esm', cat:'ایرانی', ico:'card', tone:'teal', title:'اسم فامیل', sub:'برگه کاغذی کامل با تایمر ۶۰ ثانیه‌ای', fn: GAMES_IR.esm },
-  { id:'party', cat:'ایرانی', mp:true, ico:'users', tone:'multi', title:'ادابازی، مافیا و جاسوس', sub:'مجموعه کامل دورهمی‌های خانوادگی', fn: GAMES_IR.party },
 
-  { id:'snake', cat:'جهانی', ico:'play', tone:'teal', title:'ماربازی کلاسیک', sub:'کلید صلیبی استاندارد، سوایپ و کیبورد', fn: GAMES_WORLD.snake },
+  // Global Classics
+  { id:'snake', cat:'جهانی', ico:'play', tone:'teal', title:'ماربازی کلاسیک', sub:'کلید صلیبی استاندارد و سوایپ لمسی', fn: GAMES_WORLD.snake },
   { id:'tetris', cat:'جهانی', ico:'grid', tone:'teal', title:'تتریس', sub:'نمایش سایه فرود، چرخش و سقوط سریع', fn: GAMES_WORLD.tetris },
   { id:'g2048', cat:'جهانی', ico:'grid', tone:'gold', title:'بازی ۲۰۴۸', sub:'ترکیب کاشی‌ها با سوایپ و کلید جهت‌دار', fn: GAMES_WORLD.g2048 },
-  { id:'mines', cat:'جهانی', ico:'target', tone:'gold', title:'مین‌روب', sub:'کشف مین‌ها با حالت پرچم‌گذاری و سطوح سختی', fn: GAMES_WORLD.mines },
-  { id:'sudoku', cat:'جهانی', ico:'grid', tone:'teal', title:'سودوکو فارسی', sub:'جدول ۹×۹ با اعداد فارسی و بررسی خطا', fn: GAMES_WORLD.sudoku },
+  { id:'mines', cat:'جهانی', ico:'target', tone:'gold', title:'مین‌روب', sub:'کشف مین‌ها با حالت پرچم‌گذاری', fn: GAMES_WORLD.mines },
+  { id:'sudoku', cat:'جهانی', ico:'grid', tone:'teal', title:'سودوکو فارسی', sub:'جدول ۹×۹ با اعداد فارسی', fn: GAMES_WORLD.sudoku },
   { id:'wordle', cat:'جهانی', ico:'wheel', tone:'teal', title:'سیمرغ (وردل)', sub:'حدس کلمه ۵ حرفی با کیبورد فارسی', fn: GAMES_WORLD.wordle },
   { id:'breakout', cat:'آرکید', ico:'play', tone:'teal', title:'آجرشکن', sub:'شکستن لایه‌های آجری با کنترل لمسی', fn: GAMES_WORLD.breakout },
   { id:'flappy', cat:'آرکید', ico:'play', tone:'gold', title:'پرنده پران', sub:'عبور از موانع با یک لمس', fn: GAMES_WORLD.flappy },
   { id:'dino', cat:'آرکید', ico:'play', tone:'teal', title:'پرش کویر', sub:'دویدن بی‌پایان و پرش از موانع', fn: GAMES_WORLD.dino },
   { id:'shooter', cat:'آرکید', ico:'target', tone:'multi', title:'نبرد فضایی', sub:'شلیک خودکار و نابودی موج دشمنان', fn: GAMES_WORLD.shooter },
-  { id:'memory', cat:'فکری', mp:true, ico:'card', tone:'teal', title:'حافظه تصویری', sub:'تک‌نفره یا دو نفره با کارت‌های سنتی', fn: GAMES_WORLD.memory }
+  { id:'memory', cat:'فکری', mp:true, ico:'card', tone:'teal', title:'حافظه تصویری', sub:'تک‌نفره یا دو نفره با کارت‌های سنتی', fn: GAMES_WORLD.memory },
+
+  // 6 Exclusive Ultimate Skin Offline Games
+  { id:'u_puzzle15', cat:'ویژه نهایی', ult:true, ico:'grid', tone:'gold', title:'پازل ۱۵ (ویژه)', sub:'چیدن اعداد ۱ تا ۱۵ — اختصاصی پوسته نهایی', fn: GAMES_WORLD.u_puzzle15 },
+  { id:'u_simon', cat:'ویژه نهایی', ult:true, ico:'bolt', tone:'gold', title:'حافظه سیمون (ویژه)', sub:'تکرار الگوی صوتی و رنگی — اختصاصی نهایی', fn: GAMES_WORLD.u_simon },
+  { id:'u_hanoi', cat:'ویژه نهایی', ult:true, ico:'crown', tone:'gold', title:'برج هانوی (ویژه)', sub:'معمای کلاسیک انتقال دیسک‌ها', fn: GAMES_WORLD.u_hanoi },
+  { id:'u_archery', cat:'ویژه نهایی', ult:true, ico:'target', tone:'gold', title:'تیراندازی هدف (ویژه)', sub:'زمان‌بندی دقیق پرتاب تیر به سیبل متحرک', fn: GAMES_WORLD.u_archery },
+  { id:'u_lights', cat:'ویژه نهایی', ult:true, ico:'grid', tone:'gold', title:'خاموش کردن چراغ‌ها', sub:'معمای منطقی ۵×۵ — اختصاصی نهایی', fn: GAMES_WORLD.u_lights },
+  { id:'u_reaction', cat:'ویژه نهایی', ult:true, ico:'bolt', tone:'gold', title:'تست سرعت پرو (ویژه)', sub:'سنجش دقیق واکنش بر حسب میلی‌ثانیه', fn: GAMES_WORLD.u_reaction }
 ];
 
-// Persistent state (Coins, Campaign Progress, Bot Difficulty)
-let coins = Number(localStorage.getItem('cb_coins') || 100);
+// ================= ZERO-LOSS PERSISTENCE (localStorage + IndexedDB Mirror) =================
+let coins = Number(localStorage.getItem('cb_coins') ?? 100);
 let doneStages = new Set(JSON.parse(localStorage.getItem('cb_done') || '[]'));
 let botDiff = localStorage.getItem('cb_diff') || 'medium';
-window.getBotDiff = () => botDiff;
+let ownedItems = new Set(JSON.parse(localStorage.getItem('cb_owned') || '[]'));
+let equip = Object.assign({ theme:'default', board:'default', cards:'default', cursor:'default', ultimate:false, umix:'ivory_gold' }, JSON.parse(localStorage.getItem('cb_equip') || '{}'));
 
-const saveState = () => {
+window.getBotDiff = () => botDiff;
+window.getOwned = () => [...ownedItems];
+window.getEquip = () => ({ ...equip });
+window.addOwned = k => { ownedItems.add(k); saveState(); };
+window.setEquip = (k, v) => { equip[k] = v; applyAppearance(); saveState(); };
+window.spendCoins = n => { if (coins < n) return false; coins -= n; saveState(); return true; };
+
+function applyAppearance() {
+  document.body.dataset.theme = equip.theme || 'default';
+  document.body.dataset.board = equip.board || 'default';
+  document.body.dataset.cards = equip.cards || 'default';
+  if (!IS_MOBILE) document.body.dataset.cursor = equip.cursor || 'default';
+  const ultOn = equip.ultimate && ownedItems.has('ultimate_skin');
+  document.body.classList.toggle('ultimate-mode', ultOn);
+  document.body.dataset.umix = equip.umix || 'ivory_gold';
+  document.getElementById('brandMark').innerHTML = ultOn ? '<svg viewBox="0 0 24 24" width="20" height="20" stroke="#fff" fill="none" stroke-width="2.2"><polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9"/></svg>' : 'ک';
+  document.getElementById('brandTitle').textContent = ultOn ? 'کافه‌بازی ۲۰۲۶' : 'کافه‌بازی';
+  document.querySelectorAll('#uMixSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.u === equip.umix));
+}
+
+// IndexedDB Mirror so updates never wipe player coins
+window.mirrorSave = () => {
+  try {
+    const req = indexedDB.open('CafeBaziBackupDB', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('state');
+    req.onsuccess = e => {
+      const db = e.target.result, tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ coins, done:[...doneStages], diff:botDiff, owned:[...ownedItems], equip }, 'main');
+    };
+  } catch {}
+};
+
+// Auto-recover from IndexedDB if localStorage was ever cleared by an APK wrapper
+(function restoreIfNeeded() {
+  if (localStorage.getItem('cb_coins') !== null) return;
+  try {
+    const req = indexedDB.open('CafeBaziBackupDB', 1);
+    req.onsuccess = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('state')) return;
+      const g = db.transaction('state', 'readonly').objectStore('state').get('main');
+      g.onsuccess = () => {
+        const d = g.result; if (!d) return;
+        coins = d.coins ?? coins; doneStages = new Set(d.done || []); botDiff = d.diff || 'medium';
+        ownedItems = new Set(d.owned || []); equip = Object.assign(equip, d.equip || {});
+        saveState(); applyAppearance(); renderMain();
+      };
+    };
+  } catch {}
+})();
+
+function saveState() {
   localStorage.setItem('cb_coins', coins);
   localStorage.setItem('cb_done', JSON.stringify([...doneStages]));
   localStorage.setItem('cb_diff', botDiff);
+  localStorage.setItem('cb_owned', JSON.stringify([...ownedItems]));
+  localStorage.setItem('cb_equip', JSON.stringify(equip));
   document.getElementById('coinBadge').textContent = `سکه: ${toFa(coins)}`;
   document.getElementById('progBadge').textContent = `${toFa(doneStages.size)} / ۱۰۰۰`;
-};
-window.spendCoins = n => { if (coins < n) return false; coins -= n; saveState(); return true; };
+  window.mirrorSave();
+}
 
-// Difficulty Segmented Control
+window.exportSaveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify({ coins, done:[...doneStages], owned:[...ownedItems], equip }))));
+window.importSaveCode = code => {
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(code))));
+    if (typeof d.coins !== 'number') return false;
+    coins = Math.max(coins, d.coins);
+    (d.done || []).forEach(x => doneStages.add(x));
+    (d.owned || []).forEach(x => ownedItems.add(x));
+    equip = Object.assign(equip, d.equip || {});
+    saveState(); applyAppearance(); renderMain(); return true;
+  } catch { return false; }
+};
+
+// Header Controls
 document.querySelectorAll('#diffSeg .seg-btn').forEach(btn => {
   btn.classList.toggle('active', btn.dataset.d === botDiff);
   btn.onclick = () => {
     botDiff = btn.dataset.d; SFX.click();
     document.querySelectorAll('#diffSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-    saveState();
-    showToast(`سطح ربات روی «${DIFF_NAMES[botDiff]}» تنظیم شد`);
+    saveState(); showToast(`سطح ربات: ${DIFF_NAMES[botDiff]}`);
   };
 });
+document.querySelectorAll('#uMixSeg .seg-btn').forEach(b => b.onclick = () => { window.setEquip('umix', b.dataset.u); SFX.click(); });
+document.getElementById('onlineTopBtn').onclick = () => { activeTab = 'آنلاین'; renderTabs(); renderMain(); };
 
 let cleanupFn = null, keyFn = null, curGameId = null, curLvl = 1, curCampStage = null;
 window.setCleanup = fn => { cleanupFn = fn; };
 window.bindKeys = fn => { keyFn = fn; };
 window.addEventListener('keydown', e => {
-  if (keyFn && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','w','a','s','d'].includes(e.key)) {
-    e.preventDefault(); keyFn(e.key);
-  }
+  if (keyFn && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','w','a','s','d'].includes(e.key)) { e.preventDefault(); keyFn(e.key); }
 });
 
-const TABS = ['همه', 'دو نفره', 'ایرانی', 'جهانی', 'آرکید', 'کمپین ۱۰۰۰ مرحله'];
+// Tabs: Shop placed right next to 1000-stage Campaign!
+const TABS = ['همه', '۳ و ۴ نفره', 'دو نفره', 'ایرانی', 'جهانی', 'کمپین ۱۰۰۰ مرحله', 'فروشگاه'];
 let activeTab = 'همه', campPage = 0;
 
 function renderTabs() {
   const el = document.getElementById('tabs');
-  el.innerHTML = TABS.map(t => `<button class="tab ${t===activeTab?'active':''}" data-t="${t}">${t}</button>`).join('');
+  el.innerHTML = TABS.map(t => `<button class="tab ${t==='فروشگاه'?'shop-tab':''} ${t===activeTab?'active':''}" data-t="${t}">${t}</button>`).join('');
   el.querySelectorAll('.tab').forEach(b => b.onclick = () => { activeTab = b.dataset.t; renderTabs(); renderMain(); });
 }
 
 function renderMain() {
   const main = document.getElementById('mainArea');
+  if (activeTab === 'آنلاین') { ONLINE_HUB.renderHub(main); return; }
+  if (activeTab === 'فروشگاه') { SHOP_HUB.render(main); return; }
+
+  const ultOn = equip.ultimate && ownedItems.has('ultimate_skin');
+  const playableCatalog = CATALOG.filter(g => !g.ult || ultOn);
+
   if (activeTab === 'کمپین ۱۰۰۰ مرحله') {
     const start = campPage * 50 + 1, end = Math.min(1000, start + 49);
     main.innerHTML = `
@@ -132,27 +225,26 @@ function renderMain() {
       </div>
       <div class="camp-grid">
         ${Array.from({length: end - start + 1}, (_, i) => {
-          const st = start + i, g = CATALOG[(st - 1) % CATALOG.length];
+          const st = start + i, g = playableCatalog[(st - 1) % playableCatalog.length];
           return `<div class="camp-cell ${doneStages.has(st)?'done':''}" data-st="${st}">
-            <div style="font-size:11px;opacity:.75;margin-bottom:2px;">${g.title.split(' ')[0]}</div>
+            <div style="font-size:10.5px;opacity:.75;margin-bottom:2px;">${g.title.split(' ')[0]}</div>
             <div>${toFa(st)}</div>
           </div>`;
         }).join('')}
       </div>`;
-    document.getElementById('cp-prev').onclick = () => { if (campPage > 0) { campPage--; renderMain(); } };
-    document.getElementById('cp-next').onclick = () => { if (campPage < 19) { campPage++; renderMain(); } };
+    document.getElementById('cp-prev').onclick = () => { if (campPage>0) { campPage--; renderMain(); } };
+    document.getElementById('cp-next').onclick = () => { if (campPage<19) { campPage++; renderMain(); } };
     main.querySelectorAll('.camp-cell').forEach(c => c.onclick = () => {
-      const st = Number(c.dataset.st), g = CATALOG[(st - 1) % CATALOG.length];
-      curCampStage = st; window.openGameById(g.id, Math.ceil(st / CATALOG.length));
+      const st = +c.dataset.st, g = playableCatalog[(st - 1) % playableCatalog.length];
+      curCampStage = st; window.openGameById(g.id, Math.ceil(st / playableCatalog.length));
     });
     return;
   }
 
   const q = document.getElementById('searchBox').value.trim();
-  const list = CATALOG.filter(g => {
-    const catOk = activeTab === 'همه' || (activeTab === 'دو نفره' ? g.mp : g.cat === activeTab);
-    const qOk = !q || g.title.includes(q) || g.sub.includes(q) || g.cat.includes(q);
-    return catOk && qOk;
+  const list = playableCatalog.filter(g => {
+    const catOk = activeTab === 'همه' || (activeTab === 'دو نفره' ? g.mp : (activeTab === '۳ و ۴ نفره' ? g.mp4 : g.cat === activeTab));
+    return catOk && (!q || g.title.includes(q) || g.sub.includes(q) || g.cat.includes(q));
   });
 
   main.innerHTML = `<div class="grid">${list.map(g => `
@@ -161,7 +253,8 @@ function renderMain() {
         <div class="card-icon ${g.tone==='multi'?'multi':(g.tone==='gold'?'gold':'')}">${ICONS[g.ico]}</div>
         <div class="badges-col">
           <span class="tag">${g.cat}</span>
-          ${g.mp ? '<span class="tag mp">۲ نفره</span>' : ''}
+          ${g.mp4 ? '<span class="tag mp">۳-۴ نفره</span>' : (g.mp ? '<span class="tag mp">۲ نفره</span>' : '')}
+          ${g.ult ? '<span class="tag ult">ویژه ۲۰۲۶</span>' : ''}
         </div>
       </div>
       <div>
@@ -174,17 +267,25 @@ function renderMain() {
 
 document.getElementById('searchBox').addEventListener('input', renderMain);
 
-window.openGameById = (id, lvl = 1) => {
+window.openCustomStage = (title, runner) => {
+  if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+  keyFn = null; curGameId = null;
+  document.getElementById('stageTitle').textContent = title;
+  document.getElementById('stage').classList.add('open');
+  const body = document.getElementById('stage-body'); body.innerHTML = '';
+  runner(body, (reward = 30) => { coins += reward; saveState(); });
+};
+
+window.openGameById = (id, lvl = 1, isOnlineMatch = false, customTitle = null) => {
   if (cleanupFn) { cleanupFn(); cleanupFn = null; }
   keyFn = null;
   const g = CATALOG.find(x => x.id === id);
   curGameId = id; curLvl = lvl;
-  document.getElementById('stageTitle').textContent = curCampStage ? `مرحله ${toFa(curCampStage)} — ${g.title}` : g.title;
+  document.getElementById('stageTitle').textContent = customTitle || (curCampStage ? `مرحله ${toFa(curCampStage)} — ${g.title}` : g.title);
   document.getElementById('stage').classList.add('open');
-  const body = document.getElementById('stage-body');
-  body.innerHTML = '';
+  const body = document.getElementById('stage-body'); body.innerHTML = '';
   g.fn(body, lvl, (reward = 20) => {
-    coins += reward;
+    coins += isOnlineMatch ? reward * 2 : reward;
     if (curCampStage) doneStages.add(curCampStage);
     saveState();
   });
@@ -192,16 +293,13 @@ window.openGameById = (id, lvl = 1) => {
 
 document.getElementById('backBtn').onclick = () => {
   if (cleanupFn) { cleanupFn(); cleanupFn = null; }
-  keyFn = null;
-  document.getElementById('stage').classList.remove('open');
-  renderMain();
+  keyFn = null; document.getElementById('stage').classList.remove('open'); renderMain();
 };
 document.getElementById('restartBtn').onclick = () => { if (curGameId) window.openGameById(curGameId, curLvl); };
-document.getElementById('soundBtn').onclick = e => {
-  const on = SFX.toggle();
-  e.target.textContent = on ? 'صدا: روشن' : 'صدا: خاموش';
-};
+document.getElementById('soundBtn').onclick = e => { e.target.textContent = SFX.toggle() ? 'صدا: روشن' : 'صدا: خاموش'; };
 
+applyAppearance();
 saveState();
 renderTabs();
 renderMain();
+ONLINE_HUB.verifyInternet();

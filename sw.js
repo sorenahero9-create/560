@@ -1,6 +1,6 @@
-const CACHE = 'cafebazi-v4';
+const CACHE = 'cafebazi-v5';
 const ASSETS = [
-  './', './index.html', './styles.css', './data.js',
+  './', './index.html', './styles.css', './data.js', './party.js',
   './games_ir.js', './games_multi.js', './games_world.js',
   './online.js', './shop.js', './app.js', './manifest.json'
 ];
@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
-  if (e.request.url.includes('broker.emqx.io') || e.request.url.includes('generate_204') || e.request.url.includes('unpkg.com')) return;
+  if (e.request.url.includes('generate_204') || e.request.url.includes('mqtt')) return;
   e.respondWith(
     caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
       if (res.ok && e.request.method === 'GET') {

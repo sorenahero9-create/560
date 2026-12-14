@@ -204,8 +204,8 @@ window.GAMES_IR = {
         <div class="panel">
           <div class="mode-bar">
             <div class="segmented" id="bp-m">
-              <button class="seg-btn ${fullMenu?'active':''}" data-m="16">منوی کامل (۱۶ غذا)</button>
-              <button class="seg-btn ${!fullMenu?'active':''}" data-m="8">آشپزخانه سریع (۸ غذا)</button>
+              <button class="seg-btn ${fullMenu?'active':''}" data-mode="16">منوی کامل (۱۶ غذا)</button>
+              <button class="seg-btn ${!fullMenu?'active':''}" data-mode="8">آشپزخانه سریع (۸ غذا)</button>
             </div>
             <strong id="bp-t">زمان: ۴۵</strong>
           </div>
@@ -215,14 +215,14 @@ window.GAMES_IR = {
             <div id="bp-ord" style="font-size:21px;font-weight:800;color:var(--danger);margin-top:3px;">${order.name}</div>
           </div>
           <div class="tile-grid" style="grid-template-columns:1fr 1fr;gap:5px;">
-            ${activeList.map(m => `<button class="tile" data-m="${m.name}" style="padding:9px 5px;font-size:12.5px;">${m.name}</button>`).join('')}
+            ${activeList.map(m => `<button class="tile" data-food="${m.name}" style="padding:9px 5px;font-size:12.5px;">${m.name}</button>`).join('')}
           </div>
         </div>`;
 
-      root.querySelectorAll('#bp-m .seg-btn').forEach(b => b.onclick = () => { fullMenu = b.dataset.m === '16'; start(); });
-      root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+      root.querySelectorAll('#bp-m .seg-btn').forEach(b => b.onclick = () => { fullMenu = b.dataset.mode === '16'; start(); });
+      root.querySelectorAll('[data-food]').forEach(b => b.onclick = () => {
         if (time <= 0) return;
-        if (b.dataset.m === order.name) {
+        if (b.dataset.food === order.name) {
           streak++;
           const pts = streak >= 5 ? 2 : 1;
           score += pts; SFX.win();

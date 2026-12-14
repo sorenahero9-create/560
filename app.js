@@ -54,7 +54,9 @@ const CATALOG = [
   { id:'battle4p', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'users', tone:'multi', title:'نبرد ۴ گوشه', sub:'۴ نفر هم‌زمان روی یک صفحه لمسی', fn: GAMES_MULTI.battle4p },
   { id:'hotpotato', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'bolt', tone:'multi', title:'بمب کلمات', sub:'پاس دادن گوشی قبل از انفجار تایمر مخفی', fn: GAMES_MULTI.hotpotato },
   { id:'dice21', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'dice', tone:'gold', title:'تاس ۲۱ (۳ و ۴ نفره)', sub:'نزدیک‌ترین امتیاز به ۲۱ بدون سوختن', fn: GAMES_MULTI.dice21 },
-  { id:'party', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'users', tone:'multi', title:'ادابازی، مافیا و جاسوس', sub:'دورهمی کامل برای ۳ تا ۸ بازیکن', fn: GAMES_IR.party },
+  { id:'spyfall', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'target', tone:'multi', title:'جاسوس (۱۰۵ مکان)', sub:'۳ تا ۱۵ نفر، ۱ تا ۴ جاسوس، با نام بازیکنان', fn: PARTY_GAMES.spyfall },
+  { id:'mafia', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'users', tone:'multi', title:'مافیا حرفه‌ای (۱۶ نقش)', sub:'۴ تا ۱۶ نفر، تنظیم نقش‌ها، توضیحات و برگه گرداننده', fn: PARTY_GAMES.mafia },
+  { id:'adabazi', cat:'۳ و ۴ نفره', mp:true, mp4:true, ico:'bolt', tone:'gold', title:'ادابازی (۱۶۰+ عبارت)', sub:'۲ تا ۴ تیم با تایمر و ۱۰ دسته‌بندی کامل', fn: PARTY_GAMES.adabazi },
 
   // 2 Player Games
   { id:'pong', cat:'دو نفره', mp:true, ico:'bolt', tone:'multi', title:'ایرهاکی دو نفره', sub:'هم‌زمان روی یک صفحه یا با ربات', fn: GAMES_MULTI.pong },
@@ -165,16 +167,53 @@ function saveState() {
   window.mirrorSave();
 }
 
-window.exportSaveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify({ coins, done:[...doneStages], owned:[...ownedItems], equip }))));
+let saveRev = Number(localStorage.getItem('cb_rev') || 1);
+let devId = localStorage.getItem('cb_dev') || ('d' + Math.random().toString(36).slice(2, 10));
+localStorage.setItem('cb_dev', devId);
+
+function signPayload(str) {
+  let h = 2166136261;
+  const s = str + '|CB_SALT_9941_IR';
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
+const _origSpend = window.spendCoins;
+window.spendCoins = n => {
+  const ok = _origSpend(n);
+  if (ok) { saveRev++; localStorage.setItem('cb_rev', saveRev); }
+  return ok;
+};
+
+window.exportSaveCode = () => {
+  const payload = JSON.stringify({ c: coins, d: [...doneStages], o: [...ownedItems], e: equip, r: saveRev, dev: devId });
+  const sig = signPayload(payload);
+  return btoa(unescape(encodeURIComponent(JSON.stringify({ p: payload, s: sig }))));
+};
+
 window.importSaveCode = code => {
   try {
-    const d = JSON.parse(decodeURIComponent(escape(atob(code))));
-    if (typeof d.coins !== 'number') return false;
-    coins = Math.max(coins, d.coins);
-    (d.done || []).forEach(x => doneStages.add(x));
-    (d.owned || []).forEach(x => ownedItems.add(x));
-    equip = Object.assign(equip, d.equip || {});
-    saveState(); applyAppearance(); renderMain(); return true;
+    const env = JSON.parse(decodeURIComponent(escape(atob(code))));
+    if (!env.p || !env.s || signPayload(env.p) !== env.s) {
+      showToast('کد پشتیبان دستکاری شده یا نامعتبر است');
+      return false;
+    }
+    const d = JSON.parse(env.p);
+    if (typeof d.c !== 'number') return false;
+    // Block replaying an older backup on the same device to undo purchases or duplicate coins
+    if (d.dev === devId && (d.r || 0) < saveRev) {
+      showToast('این کد قدیمی است و برای جلوگیری از تقلب قابل استفاده مجدد نیست');
+      return false;
+    }
+    // Strict full-state replacement (NO merging old coins with newly bought items)
+    coins = d.c;
+    doneStages = new Set(d.d || []);
+    ownedItems = new Set(d.o || []);
+    equip = Object.assign({ theme:'default', board:'default', cards:'default', cursor:'default', ultimate:false, umix:'ivory_gold' }, d.e || {});
+    saveRev = Math.max(saveRev, (d.r || 1)) + 1;
+    localStorage.setItem('cb_rev', saveRev);
+    saveState(); applyAppearance(); renderMain();
+    return true;
   } catch { return false; }
 };
 
@@ -293,7 +332,7 @@ window.openGameById = (id, lvl = 1, isOnlineMatch = false, customTitle = null) =
 
 document.getElementById('backBtn').onclick = () => {
   if (cleanupFn) { cleanupFn(); cleanupFn = null; }
-  keyFn = null; document.getElementById('stage').classList.remove('open'); renderMain();
+  keyFn = null; document.getElementById('stage').classList.remove('open'); if(window.ONLINE_HUB) ONLINE_HUB.closeActive(); renderMain();
 };
 document.getElementById('restartBtn').onclick = () => { if (curGameId) window.openGameById(curGameId, curLvl); };
 document.getElementById('soundBtn').onclick = e => { e.target.textContent = SFX.toggle() ? 'صدا: روشن' : 'صدا: خاموش'; };

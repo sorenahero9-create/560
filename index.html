@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="کافه‌بازی" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <title>کافه‌بازی — ایرانی، چندنفره و آنلاین</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -69,12 +70,14 @@
         <button class="btn danger" id="restartBtn">مجدد</button>
       </div>
     </div>
+    <div id="onlineMatchBar" style="display:none;background:var(--accent);color:#fff;padding:8px 14px;font-size:13px;font-weight:800;text-align:center;"></div>
     <div id="stage-body"></div>
   </section>
 
   <div id="toast"></div>
 
   <script src="data.js"></script>
+  <script src="party.js"></script>
   <script src="games_ir.js"></script>
   <script src="games_multi.js"></script>
   <script src="games_world.js"></script>

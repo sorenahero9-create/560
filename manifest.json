@@ -18,9 +18,9 @@
       "purpose": "any maskable"
     },
     {
-      "src": "./logo_raw.png",
+      "src": "./logo_raw.jpg",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]

@@ -1,11 +1,27 @@
 {
   "name": "کافه‌بازی | بازی‌های ایرانی، آنلاین و چندنفره",
   "short_name": "کافه‌بازی",
+  "description": "مجموعه بازی‌های ایرانی، چندنفره و آنلاین",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#F4F3EF",
   "theme_color": "#0F6B5D",
-  "dir": "ltr",
+  "dir": "rtl",
   "lang": "fa",
-  "orientation": "natural"
+  "orientation": "natural",
+  "icons": [
+    {
+      "src": "./cafebazaar_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo_raw.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

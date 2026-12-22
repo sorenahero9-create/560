@@ -5,6 +5,7 @@
   "display": "standalone",
   "background_color": "#F4F3EF",
   "theme_color": "#0F6B5D",
-  "dir": "rtl",
-  "lang": "fa"
+  "dir": "ltr",
+  "lang": "fa",
+  "orientation": "natural"
 }
